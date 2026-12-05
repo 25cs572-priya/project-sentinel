@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sentinel · Autonomous Operations</title>
+<style>
+:root{
+  --bg:#edeff2; --panel:#fff; --ink:#16213a; --muted:#5b667a; --line:#d5dae3; --soft:#f5f6f9;
+  --ok:#1e8e6e; --warn:#c98500; --crit:#d6402f; --down:#8e1b2e; --info:#2f5bd3;
+  --ok-bg:#e3f4ee; --warn-bg:#fcf1d9; --crit-bg:#fbe6e3; --info-bg:#e6ecfb;
+  --sans:"Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0f1524; --panel:#172036; --ink:#e8ecf5; --muted:#96a2bb; --line:#2a3552; --soft:#1d2842;
+    --ok-bg:#12372f; --warn-bg:#3b2f10; --crit-bg:#432120; --info-bg:#1b2a55; --ok:#3ccf9f; --warn:#f0b43c; --crit:#ff7a68; --down:#ff6b86; --info:#7fa0ff}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--sans)}
+h2{font-size:13px;margin:0 0 10px;font-weight:650;letter-spacing:.01em}
+header{background:#16213a;color:#fff;padding:12px 22px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.brand{font-size:19px;font-weight:700;letter-spacing:.04em}
+.brand small{font-weight:400;font-size:12px;opacity:.7;margin-left:10px;letter-spacing:0}
+.sp{flex:1}
+.seg{display:inline-flex;border:1px solid #ffffff44;border-radius:7px;overflow:hidden}
+.seg button{background:transparent;color:#fff;border:0;padding:6px 12px;cursor:pointer;font:inherit;font-size:13px}
+.seg button.on{background:#fff;color:#16213a;font-weight:650}
+.seg button:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--info);outline-offset:2px}
+.badge{font-size:12px;padding:4px 9px;border-radius:99px;background:#ffffff22}
+.badge.ai{background:#2a7a5f}
+#token{background:#ffffff18;border:1px solid #ffffff44;color:#fff;border-radius:6px;padding:5px 8px;width:120px;font:inherit;font-size:12px}
+#token::placeholder{color:#ffffff99}
+.mono{font-family:var(--mono)}
+.wrap{max-width:1500px;margin:0 auto;padding:16px 22px 40px}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:11px 14px}
+.kpi b{display:block;font-size:24px;font-weight:650;line-height:1.15;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;min-width:0}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+svg text{font-family:var(--sans)}
+.node{cursor:pointer}
+.node rect.bx{fill:var(--panel);stroke-width:2}
+.node.sel rect.bx{fill:var(--soft)}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:4px;flex-wrap:wrap}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.chart{border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:var(--soft)}
+.chart .t{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.chart .t b{color:var(--ink);font-family:var(--mono);font-weight:600}
+.chip{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:99px;font-weight:600;white-space:nowrap}
+.c-investigating,.c-diagnosing{background:var(--info-bg);color:var(--info)}
+.c-awaiting_approval{background:var(--warn-bg);color:var(--warn)}
+.c-verifying{background:var(--info-bg);color:var(--info)}
+.c-resolved{background:var(--ok-bg);color:var(--ok)}
+.c-escalated{background:var(--crit-bg);color:var(--crit)}
+.c-low,.c-succeeded{background:var(--ok-bg);color:var(--ok)}
+.c-high,.c-failed,.c-blocked,.c-rejected{background:var(--crit-bg);color:var(--crit)}
+.c-pending_approval,.c-proposed{background:var(--warn-bg);color:var(--warn)}
+.c-executed,.c-undone{background:var(--info-bg);color:var(--info)}
+.inc-row{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:6px;cursor:pointer;margin-bottom:6px;background:var(--panel)}
+.inc-row.sel{border-color:var(--info);background:var(--info-bg)}
+.inc-row .ti{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{color:var(--muted);padding:14px;border:1px dashed var(--line);border-radius:6px;text-align:center}
+.sect{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.sect h3{font-size:12.5px;margin:0 0 6px;color:var(--muted);font-weight:650}
+.conf{height:6px;background:var(--line);border-radius:4px;overflow:hidden;width:120px;display:inline-block;vertical-align:middle;margin:0 6px}
+.conf i{display:block;height:100%;background:var(--ok)}
+.ev{display:flex;gap:8px;margin:5px 0;font-size:13px}
+.ref{font-family:var(--mono);font-size:11px;background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:0 5px;height:18px;flex:none;cursor:help}
+.act{border:1px solid var(--line);border-radius:6px;padding:10px;margin:6px 0}
+.act ol{margin:6px 0 0 18px;padding:0;color:var(--muted);font-size:12.5px}
+.btns{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+button.b{font:inherit;font-size:13px;padding:6px 12px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button.b.go{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:600}
+button.b.no{border-color:var(--crit);color:var(--crit)}
+button.b:hover{filter:brightness(.96)}
+.tl{margin:0;padding:0;list-style:none;font-size:12.5px}
+.tl li{display:flex;gap:8px;padding:3px 0}
+.tl .tm{font-family:var(--mono);color:var(--muted);flex:none;width:58px}
+.tl .k{flex:none;width:76px;color:var(--muted)}
+.tl .k.execute,.tl .k.verify,.tl .k.resolve{color:var(--ok);font-weight:600}
+.tl .k.escalate,.tl .k.guard{color:var(--crit);font-weight:600}
+.tl .k.approval{color:var(--warn);font-weight:600}
+.chaos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chaos button{text-align:left;padding:9px 11px;border:1px solid var(--line);border-radius:6px;background:var(--soft);color:var(--ink);cursor:pointer;font:inherit}
+.chaos button small{display:block;color:var(--muted);font-size:12px}
+.chaos button:hover{border-color:var(--info)}
+.tabs{display:flex;gap:4px;margin-bottom:8px}
+.tabs button{border:0;background:transparent;font:inherit;font-size:13px;padding:4px 10px;border-radius:5px;cursor:pointer;color:var(--muted)}
+.tabs button.on{background:var(--info-bg);color:var(--info);font-weight:650}
+.logbox{font:12px/1.5 var(--mono);height:230px;overflow:auto;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:8px}
+.lv-WARN{color:var(--warn)} .lv-ERROR,.lv-FATAL{color:var(--crit)} .lv-INFO{color:var(--muted)}
+.toast{position:fixed;right:18px;bottom:18px;background:#16213a;color:#fff;padding:10px 14px;border-radius:7px;display:none;max-width:360px;z-index:9}
+.note{font-size:12px;color:var(--muted)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+.pulse{animation:pulse 1.2s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none}}
+@media (max-width:980px){.grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">SENTINEL<small>Autonomous operations · TRIVORA 2026</small></div>
+  <div class="sp"></div>
+  <div class="seg" id="mode" role="group" aria-label="Autonomy mode">
+    <button data-m="auto" title="Sentinel heals low-risk issues on its own; high-risk actions wait for approval">Auto-heal</button>
+    <button data-m="assist" title="Every action waits for human approval">Assist</button>
+    <button data-m="observe" title="Diagnose and recommend only">Observe</button>
+  </div>
+  <span class="badge" id="ai"></span>
+  <span class="badge mono" id="clock"></span>
+  <input id="token" type="password" placeholder="admin token" aria-label="Admin token">
+</header>
+
+<div class="wrap">
+  <section class="kpis" id="kpis"></section>
+  <div class="grid">
+    <div class="col">
+      <section class="panel">
+        <h2>Service topology &amp; health</h2>
+        <svg id="topo" viewBox="0 0 640 372" width="100%" role="img" aria-label="Service dependency graph"></svg>
+        <div class="legend">
+          <span><i class="dot" style="background:var(--ok)"></i>healthy</span>
+          <span><i class="dot" style="background:var(--warn)"></i>degraded</span>
+          <span><i class="dot" style="background:var(--crit)"></i>critical</span>
+          <span><i class="dot" style="background:var(--down)"></i>down</span>
+          <span>Arrows point from caller to dependency. Click a service for its metrics.</span>
+        </div>
+        <div id="charts" class="charts"></div>
+      </section>
+      <section class="panel">
+        <h2>Chaos console <span class="note">· controlled environment only: injects faults into the simulated platform</span></h2>
+        <div class="chaos" id="chaos"></div>
+        <div class="btns"><button class="b" data-do="reset">Reset environment</button>
+          <span class="note" style="align-self:center">Sentinel never sees the injected fault; it must find it from metrics, logs and events.</span></div>
+      </section>
+      <section class="panel">
+        <div class="tabs" id="tabs"><button data-t="logs" class="on">Live logs (PII redacted)</button><button data-t="audit">Audit trail</button></div>
+        <div class="logbox" id="logbox"></div>
+      </section>
+    </div>
+    <div class="col">
+      <section class="panel">
+        <h2>Incidents</h2>
+        <div id="inc-list"></div>
+        <div id="inc-detail"></div>
+      </section>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = s => s == null ? "–" : s >= 60 ? `${Math.floor(s/60)}m ${String(Math.round(s%60)).padStart(2,"0")}s` : `${Math.round(s)}s`;
+const COL = {healthy:"var(--ok)", degraded:"var(--warn)", critical:"var(--crit)", down:"var(--down)"};
+const POS = {gateway:[320,40], auth:[150,130], orders:[490,130], cache:[300,250], payments:[570,250], db:[320,330]};
+const FAULTS = [
+  ["memory_leak","orders","Memory leak","orders heap grows until OOM"],
+  ["bad_deploy","payments","Bad deployment","payments ships a faulty v2.1.0"],
+  ["traffic_spike","orders","Traffic spike","5× load saturates orders"],
+  ["cache_down","cache","Cache outage","cache stops answering"],
+  ["db_conn_exhaustion","db","DB connections exhausted","db has no free slots"],
+];
+let S = null, SER = null, selSvc = "orders", selInc = null, DETAIL = null, tab = "logs";
+
+async function api(path, method = "GET", body) {
+  const r = await fetch(path, {method, headers: {"Content-Type":"application/json", "X-Admin-Token": $("#token").value},
+                               body: body ? JSON.stringify(body) : undefined});
+  const t = await r.text(); let j; try { j = JSON.parse(t) } catch { j = t }
+  if (!r.ok) throw new Error(j.error || "request failed");
+  return j;
+}
+function toast(m) { const t = $("#toast"); t.textContent = m; t.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = "none", 3500); }
+async function act(fn) { try { await fn(); poll(); } catch (e) { toast(e.message); } }
+
+/* ---------- header / kpis ---------- */
+function renderHead() {
+  document.querySelectorAll("#mode button").forEach(b => b.classList.toggle("on", b.dataset.m === S.mode));
+  const ai = $("#ai"); ai.className = "badge" + (S.ai.enabled ? " ai" : "");
+  ai.textContent = S.ai.enabled ? `AI: ${S.ai.model} + rules cross-check` : "AI: rule-based fallback (no API key)";
+  $("#clock").textContent = `T+${fmt(S.tick * S.spt)} simulated`;
+  const st = S.stats, svcs = Object.values(S.services);
+  const healthy = svcs.filter(s => s.status === "healthy").length;
+  const red = st.mttr_reduction;
+  $("#kpis").innerHTML = [
+    [`${healthy}/${svcs.length}`, "services healthy"],
+    [st.open, "open incidents"],
+    [`${st.auto_resolved}<span style="font-size:14px;color:var(--muted)"> / ${st.resolved}</span>`, "resolved without a human"],
+    [fmt(st.avg_mttr_s), "average time to recover"],
+    [red == null ? "–" : `${Math.round(red*100)}% faster`, `vs ${fmt(st.manual_baseline_s)} manual baseline (assumed)`],
+  ].map(k => `<div class="kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join("");
+}
+
+/* ---------- topology ---------- */
+function renderTopo() {
+  const roots = new Set(S.incidents.filter(i => !["resolved","escalated"].includes(i.status)).map(i => (i.title.split(":")[0])));
+  let h = "";
+  for (const [n, s] of Object.entries(S.services))
+    for (const d of s.deps) {
+      const [x1,y1] = POS[n], [x2,y2] = POS[d];
+      h += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--line)" stroke-width="2"/>`;
+    }
+  for (const [n, s] of Object.entries(S.services)) {
+    const [x,y] = POS[n], c = COL[s.status], m = s.metrics || {};
+    const sub = m.up === 0 ? "DOWN" : `${Math.round(m.latency)}ms · ${m.error_rate.toFixed(1)}% err`;
+    const bad = s.status !== "healthy";
+    h += `<g class="node ${n===selSvc?"sel":""}" data-s="${n}" tabindex="0" role="button" aria-label="${n} ${s.status}">
+      <rect class="bx ${bad?"pulse":""}" x="${x-62}" y="${y-24}" width="124" height="48" rx="8" stroke="${c}" fill="var(--panel)"/>
+      <rect x="${x-62}" y="${y-24}" width="7" height="48" rx="3" fill="${c}"/>
+      <text x="${x-48}" y="${y-5}" font-size="13" font-weight="650" fill="var(--ink)">${n}</text>
+      <text x="${x-48}" y="${y+13}" font-size="11" fill="${bad?c:"var(--muted)"}" font-weight="${bad?650:400}">${sub}</text>
+      <text x="${x+57}" y="${y-8}" font-size="10" text-anchor="end" fill="var(--muted)">${s.version} ×${s.replicas}</text>
+      ${roots.has(n) ? `<text x="${x+57}" y="${y+13}" font-size="10" text-anchor="end" fill="var(--crit)" font-weight="700">root cause</text>` : ""}
+    </g>`;
+  }
+  $("#topo").innerHTML = h;
+}
+
+/* ---------- charts ---------- */
+function spark(vals, base, color, max) {
+  const W = 260, H = 54, n = vals.length; if (!n) return "";
+  const top = Math.max(max, ...vals, base * 1.2) * 1.05;
+  const X = i => (i / Math.max(1, n - 1)) * W, Y = v => H - (v / top) * (H - 4) - 2;
+  const pts = vals.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(" ");
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="54" preserveAspectRatio="none" aria-hidden="true">
+    <line x1="0" x2="${W}" y1="${Y(base)}" y2="${Y(base)}" stroke="var(--muted)" stroke-dasharray="3 3" stroke-width="1"/>
+    <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function renderCharts() {
+  if (!SER) return;
+  const h = SER[selSvc] || [], sv = S.services[selSvc], b = sv.baseline;
+  const defs = [["latency","Latency (ms)",150,"var(--info)"],["cpu","CPU (%)",100,"var(--warn)"],["mem","Memory (%)",100,"var(--crit)"],["error_rate","Errors (%)",20,"var(--down)"]];
+  $("#charts").innerHTML = defs.map(([k,l,mx,c]) => {
+    const v = h.map(p => p[k]), last = v.length ? v[v.length-1] : 0;
+    return `<div class="chart"><div class="t"><span>${selSvc} · ${l}</span><b>${last.toFixed ? last.toFixed(1) : last}</b></div>${spark(v, b[k] ?? 0, c, mx)}</div>`;
+  }).join("");
+}
+
+/* ---------- incidents ---------- */
+const LABEL = {investigating:"Investigating", diagnosing:"Diagnosing", awaiting_approval:"Needs approval", verifying:"Verifying recovery", resolved:"Resolved", escalated:"Escalated"};
+function renderIncList() {
+  const L = S.incidents;
+  if (!L.length) { $("#inc-list").innerHTML = `<div class="empty">No incidents. Everything is healthy.<br>Use the chaos console to inject a failure.</div>`; return; }
+  $("#inc-list").innerHTML = L.slice(0, 8).map(i => `<div class="inc-row ${i.id===selInc?"sel":""}" data-i="${i.id}" tabindex="0" role="button">
+    <span class="chip c-${i.status}">${LABEL[i.status]}</span><span class="ti"><b>${esc(i.id)}</b> ${esc(i.title)}</span>
+    <span class="note">${i.mttr_s != null ? fmt(i.mttr_s) : ""}</span></div>`).join("");
+}
+function renderDetail() {
+  const d = DETAIL; const el = $("#inc-detail");
+  if (!d) { el.innerHTML = ""; return; }
+  const r = d.rca;
+  let h = `<div class="sect"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:15px">${esc(d.id)} · ${esc(d.title)}</b>
+    <span class="chip c-${d.status}">${LABEL[d.status]}</span><span class="chip ${d.severity==="critical"?"c-high":"c-pending_approval"}">${d.severity}</span>
+    <a href="/api/incidents/${d.id}/report" target="_blank" class="note" style="margin-left:auto">Recovery report ↗</a></div>
+    <div class="note" style="margin-top:4px">Services involved: ${d.services.map(esc).join(", ")} · ${d.alert_details.length} correlated alert(s)${d.resolution ? " · " + esc(d.resolution) : ""}</div></div>`;
+  if (r) {
+    h += `<div class="sect"><h3>Root cause analysis</h3>
+      <div><b>${esc(r.root_cause_service)}</b> · ${esc(r.cause_type.replace(/_/g," "))}
+      <span class="conf"><i style="width:${Math.round(r.confidence*100)}%"></i></span>${Math.round(r.confidence*100)}% confidence</div>
+      <p style="margin:6px 0">${esc(r.summary)}</p>
+      <div class="note">Analysed by ${esc(r.engine)}${r.latency_ms ? ` in ${r.latency_ms}ms` : ""} · evidence grounding ${Math.round((r.groundedness ?? 1)*100)}% · ${r.redactions} sensitive value(s) redacted before analysis${r.cross_check ? ` · cross-check ${r.cross_check.agrees ? "agrees" : "DISAGREES"}` : ""}</div>
+      ${r.llm_error ? `<div class="note" style="color:var(--warn)">LLM unavailable, rules took over: ${esc(r.llm_error)}</div>` : ""}
+      <div style="margin-top:6px">${r.evidence.map(e => `<div class="ev"><span class="ref" title="${esc(r.ref_text[e.ref] || "")}">${esc(e.ref)}</span><span>${esc(e.claim)}</span></div>`).join("")}</div></div>`;
+  }
+  if (d.actions.length) {
+    h += `<div class="sect"><h3>Recovery actions</h3>` + d.actions.map(a => `<div class="act">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b class="mono">${esc(a.action)}</b> → <b>${esc(a.target)}</b>
+      <span class="chip c-${a.risk}">${a.risk} risk</span><span class="chip c-${a.status}">${a.status.replace("_"," ")}</span></div>
+      <div class="note" style="margin-top:4px">Policy: ${a.policy.reasons.map(esc).join("; ")}${a.actor ? ` · executed by ${esc(a.actor)}` : ""}</div>
+      <ol>${a.workflow.map(w => `<li>${esc(w)}</li>`).join("")}</ol>
+      <div class="btns">
+        ${a.status === "pending_approval" ? `<button class="b go" data-do="approve" data-id="${d.id}">Approve &amp; execute</button><button class="b no" data-do="reject" data-id="${d.id}">Reject</button>` : ""}
+        ${a.undoable && ["executed","succeeded"].includes(a.status) ? `<button class="b" data-do="undo" data-id="${a.id}">Undo</button>` : ""}
+      </div></div>`).join("") + `</div>`;
+  }
+  if (d.status === "verifying" && d.verify) h += `<div class="sect note">Verifying recovery… watching related alerts for 2 consecutive clean checks.</div>`;
+  h += `<div class="sect"><h3>Timeline</h3><ul class="tl">${d.timeline.map(e => `<li><span class="tm">T+${fmt(e.t)}</span><span class="k ${e.kind}">${e.kind}</span><span>${esc(e.text)}</span></li>`).join("")}</ul></div>`;
+  el.innerHTML = h;
+}
+
+function renderLogs() {
+  const box = $("#logbox"), atBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 20;
+  box.innerHTML = tab === "logs"
+    ? S.logs.map(l => `<div class="lv-${l.level}">t${l.tick} ${l.level.padEnd(5)} ${esc(l.service)}: ${esc(l.msg)}</div>`).join("")
+    : S.audit.map(a => `<div>${esc(a.ts)} <b>${esc(a.actor)}</b> · ${esc(a.event)} ${a.incident ? "· " + esc(a.incident) : ""} <span class="lv-INFO">${esc(JSON.stringify(Object.fromEntries(Object.entries(a).filter(([k]) => !["ts","actor","event","incident"].includes(k)))))}</span></div>`).join("");
+  if (atBottom) box.scrollTop = box.scrollHeight;
+}
+
+/* ---------- loop ---------- */
+let busy = false;
+async function poll() {
+  if (busy) return; busy = true;
+  try {
+    [S, SER] = await Promise.all([api("/api/state"), api("/api/series")]);
+    if (!selInc && S.incidents.length) selInc = S.incidents[0].id;
+    if (selInc && S.incidents.some(i => i.id === selInc)) DETAIL = await api(`/api/incidents/${selInc}`); else DETAIL = null;
+    renderHead(); renderTopo(); renderCharts(); renderIncList(); renderDetail(); renderLogs();
+  } catch (e) { $("#clock").textContent = "connection lost…"; }
+  busy = false;
+}
+document.addEventListener("click", ev => {
+  const t = ev.target.closest("[data-s],[data-i],[data-m],[data-do],[data-t],[data-f]"); if (!t) return;
+  if (t.dataset.s) { selSvc = t.dataset.s; renderTopo(); renderCharts(); }
+  else if (t.dataset.i) { selInc = t.dataset.i; poll(); }
+  else if (t.dataset.m) act(() => api("/api/mode", "POST", {mode: t.dataset.m}));
+  else if (t.dataset.t) { tab = t.dataset.t; document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b === t)); renderLogs(); }
+  else if (t.dataset.f) { const [type, svc] = t.dataset.f.split("|"); selSvc = svc; selInc = null; act(() => api("/api/fault", "POST", {type, service: svc})); }
+  else if (t.dataset.do === "approve") act(() => api(`/api/incidents/${t.dataset.id}/approve`, "POST"));
+  else if (t.dataset.do === "reject") act(() => api(`/api/incidents/${t.dataset.id}/reject`, "POST"));
+  else if (t.dataset.do === "undo") act(() => api(`/api/actions/${t.dataset.id}/undo`, "POST"));
+  else if (t.dataset.do === "reset") { selInc = null; act(() => api("/api/reset", "POST")); }
+});
+document.addEventListener("keydown", ev => { if ((ev.key === "Enter" || ev.key === " ") && ev.target.matches("[data-s],[data-i]")) { ev.preventDefault(); ev.target.click(); } });
+$("#chaos").innerHTML = FAULTS.map(f => `<button data-f="${f[0]}|${f[1]}">${f[2]}<small>${f[3]}</small></button>`).join("");
+poll(); setInterval(poll, 1000);
+</script>
+</body>
+</html>

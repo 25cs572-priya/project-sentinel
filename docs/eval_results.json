@@ -1,0 +1,64 @@
+{
+  "rule-based analyser": [
+    {
+      "scenario": "memory_leak @ orders",
+      "runs": 3,
+      "detected_%": 100,
+      "rca_correct_%": 100,
+      "first_action_correct_%": 100,
+      "recovered_%": 100,
+      "single_incident_%": 100,
+      "groundedness": 1.0,
+      "median_mttd_s": 50,
+      "median_mttr_s": 130
+    },
+    {
+      "scenario": "bad_deploy @ payments",
+      "runs": 3,
+      "detected_%": 100,
+      "rca_correct_%": 100,
+      "first_action_correct_%": 100,
+      "recovered_%": 100,
+      "single_incident_%": 100,
+      "groundedness": 1.0,
+      "median_mttd_s": 30,
+      "median_mttr_s": 170
+    },
+    {
+      "scenario": "traffic_spike @ orders",
+      "runs": 3,
+      "detected_%": 100,
+      "rca_correct_%": 100,
+      "first_action_correct_%": 100,
+      "recovered_%": 100,
+      "single_incident_%": 100,
+      "groundedness": 1.0,
+      "median_mttd_s": 30,
+      "median_mttr_s": 110
+    },
+    {
+      "scenario": "cache_down @ cache",
+      "runs": 3,
+      "detected_%": 100,
+      "rca_correct_%": 100,
+      "first_action_correct_%": 100,
+      "recovered_%": 100,
+      "single_incident_%": 100,
+      "groundedness": 1.0,
+      "median_mttd_s": 20,
+      "median_mttr_s": 120
+    },
+    {
+      "scenario": "db_conn_exhaustion @ db",
+      "runs": 3,
+      "detected_%": 100,
+      "rca_correct_%": 100,
+      "first_action_correct_%": 100,
+      "recovered_%": 100,
+      "single_incident_%": 100,
+      "groundedness": 1.0,
+      "median_mttd_s": 30,
+      "median_mttr_s": 110
+    }
+  ]
+}
